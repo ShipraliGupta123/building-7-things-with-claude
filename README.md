@@ -20,7 +20,7 @@ The builder is published as a Claude artifact: https://claude.ai/artifact/DHHqHM
 
 ## Data and privacy
 
-Nothing is saved until the visitor chooses "Copy link". That saves a shared copy of the generated site to a `portfolios` collection that anyone who can open the page can read (shared links need this). The shared copy leaves out the visitor's email, contact link, raw pitch and reference notes, so shared previews show no contact buttons. It does include the name, role, look settings and the generated site copy, and the collection can be listed. Do not put anything in those fields you would not publish. "Take it live" exports the full site, with contact details, from the visitor's own browser only.
+The builder stores nothing. Shared portfolio links are switched off, the app writes no data to any database, and nothing a visitor types leaves their browser except the calls that generate the site copy. "Take it live" exports the full site from the visitor's own browser.
 
 ## Reel
 

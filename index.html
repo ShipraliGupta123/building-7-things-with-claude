@@ -425,7 +425,7 @@ body.intro .pill,body.building .pill{display:none}
 <div id="dm" hidden role="menu">
   <button type="button" id="dEdit" role="menuitem">Edit answers</button>
   <button type="button" id="dRewrite" role="menuitem">Rewrite copy</button>
-  <button type="button" id="dLink" role="menuitem">Copy link</button>
+  <button type="button" id="dLink" role="menuitem" hidden>Copy link</button>
   <button type="button" id="dLive" role="menuitem">Take it live</button>
 </div>
 </section>
@@ -1202,6 +1202,7 @@ function pubA(a){var o=JSON.parse(JSON.stringify(a));o.pitch='';o.email='';o.lin
 function rid(){var s='',c='abcdefghjkmnpqrstuvwxyz23456789';for(var i=0;i<8;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
 async function getDb(){try{return window.claude&&window.claude.use?await withTimeout(Promise.resolve(window.claude.use('db')).catch(function(){return null}),6000):null}catch(e){return null}}
 async function saveShared(){
+  return; /* shared links are switched off: nothing is stored */
   var db=await getDb();if(!db){toast('Preview only. Use Take it live to publish.');return}
   try{
     var id=rid();
