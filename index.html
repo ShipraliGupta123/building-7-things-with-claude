@@ -1188,7 +1188,6 @@ async function build(){
   line('done. every light is on.','ok');meter.style.width='100%';city.set(1);city.tag('SITE ASSEMBLED');await sleep(900);
   SAVED_ID=null;
   openReveal();
-  saveShared();
 }
 function openReveal(){
   var th=themeFrom(A);var dmn=$('#dm');if(dmn)dmn.hidden=true;
@@ -1199,16 +1198,17 @@ function openReveal(){
 function closeReveal(){$('#reveal').classList.remove('on','viewer');var t=$('#tw'),m=$('#dm');if(t)t.hidden=true;if(m)m.hidden=true}
 
 /* ---------- saving and sharing (needs the db capability) ---------- */
+function pubA(a){var o=JSON.parse(JSON.stringify(a));o.pitch='';o.email='';o.link='';o.refs=['',''];o.refNote='';return o}
 function rid(){var s='',c='abcdefghjkmnpqrstuvwxyz23456789';for(var i=0;i<8;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
 async function getDb(){try{return window.claude&&window.claude.use?await withTimeout(Promise.resolve(window.claude.use('db')).catch(function(){return null}),6000):null}catch(e){return null}}
 async function saveShared(){
   var db=await getDb();if(!db){toast('Preview only. Use Take it live to publish.');return}
   try{
     var id=rid();
-    await db.doc('portfolios/'+id).set({v:1,a:A,c:COPY,t:Date.now()});
+    await db.doc('portfolios/'+id).set({v:1,a:pubA(A),c:COPY,t:Date.now()});
     SAVED_ID=id;$('#addr').textContent='saved as #p-'+id;
     try{location.hash='p-'+id}catch(e){}
-    toast('Saved. Share this page’s link ending in #p-'+id);
+    toast('Share link saved. It leaves out your email and contact link.');
   }catch(e){toast('Could not save a share link. Take it live still works.')}
 }
 async function loadShared(id){
@@ -1236,11 +1236,11 @@ $('#pfmount').addEventListener('click',function(e){
 $('#dEdit').onclick=function(){TWS=[];TWBASE=null;closeReveal();show(1)};
 $('#dRewrite').onclick=async function(){
   toast('Rewriting your copy...');COPY=await makeCopy();openReveal();
-  if(SAVED_ID){var db=await getDb();if(db){try{await db.doc('portfolios/'+SAVED_ID).set({v:1,a:A,c:COPY,t:Date.now()})}catch(e){}}}
+  if(SAVED_ID){var db=await getDb();if(db){try{await db.doc('portfolios/'+SAVED_ID).set({v:1,a:pubA(A),c:COPY,t:Date.now()})}catch(e){}}}
   toast('New copy ready.');
 };
 $('#dLink').onclick=async function(){
-  if(!SAVED_ID){toast('No share link yet. Use Take it live.');return}
+  if(!SAVED_ID){await saveShared();if(!SAVED_ID)return}
   var base=location.href.split('#')[0],ok=await copyText(base+'#p-'+SAVED_ID);
   toast(ok?'Link copied.':'Share this page’s link ending in #p-'+SAVED_ID);
 };
@@ -1293,7 +1293,7 @@ function twNorm(x,cur){
 function twRepaint(){var r=$('#reveal'),st=r.scrollTop;$('#pfmount').innerHTML=pfHTML(A,COPY,themeFrom(A));try{pfInit($('#pfmount .pf'))}catch(e){}r.scrollTop=st}
 async function twSave(){
   if(viewer||!SAVED_ID)return;
-  var db=await getDb();if(db){try{await db.doc('portfolios/'+SAVED_ID).set({v:1,a:A,c:COPY,t:Date.now()})}catch(e){}}
+  var db=await getDb();if(db){try{await db.doc('portfolios/'+SAVED_ID).set({v:1,a:pubA(A),c:COPY,t:Date.now()})}catch(e){}}
 }
 function twLocal(t,cur){
   var x=t.toLowerCase(),big=/\b(much|very|way|super|a lot|really|so)\b/.test(x)?2:1,d=22*big,say=[],o=twNorm(cur,cur);

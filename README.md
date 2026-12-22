@@ -18,9 +18,9 @@ Open `index.html` in a browser. No build step.
 
 The builder is published as a Claude artifact: https://claude.ai/artifact/DHHqHMXHxApPuiTGM1WnaG. Viewers need a free Claude account.
 
-## Data
+## Data and privacy
 
-The live builder saves each generated portfolio (name, pitch, email and links the visitor typed) to a `portfolios` collection. In the artifact's database rules that collection is readable by anyone who can open the page, because shared portfolio links need it. Do not enter anything you would not publish.
+Nothing is saved until the visitor chooses "Copy link". That saves a shared copy of the generated site to a `portfolios` collection that anyone who can open the page can read (shared links need this). The shared copy leaves out the visitor's email, contact link, raw pitch and reference notes, so shared previews show no contact buttons. It does include the name, role, look settings and the generated site copy, and the collection can be listed. Do not put anything in those fields you would not publish. "Take it live" exports the full site, with contact details, from the visitor's own browser only.
 
 ## Reel
 
