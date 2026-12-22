@@ -16,4 +16,12 @@ Open `index.html` in a browser. No build step.
 
 ## Live version
 
-The builder is published as a Claude artifact; viewers need a free Claude account.
+The builder is published as a Claude artifact: https://claude.ai/artifact/DHHqHMXHxApPuiTGM1WnaG. Viewers need a free Claude account.
+
+## Data
+
+The live builder saves each generated portfolio (name, pitch, email and links the visitor typed) to a `portfolios` collection. In the artifact's database rules that collection is readable by anyone who can open the page, because shared portfolio links need it. Do not enter anything you would not publish.
+
+## Reel
+
+`reel/` holds the scripts used to cut the launch reel. See `reel/README.md`.
