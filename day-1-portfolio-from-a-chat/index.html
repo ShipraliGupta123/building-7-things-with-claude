@@ -426,6 +426,7 @@ body.intro .pill,body.building .pill{display:none}
   <button type="button" id="dEdit" role="menuitem">Edit answers</button>
   <button type="button" id="dRewrite" role="menuitem">Rewrite copy</button>
   <button type="button" id="dLink" role="menuitem">Copy share link</button>
+  <button type="button" id="dStop" role="menuitem" hidden>Stop sharing</button>
   <button type="button" id="dLive" role="menuitem">Take it live: get your own site</button>
 </div>
 </section>
@@ -1243,7 +1244,28 @@ async function loadFromLink(t){
     $('#reveal').classList.add('viewer');openReveal();$('#addr').textContent='shared with you';return true;
   }catch(e){return false}
 }
+var SHARE_CODE=null;
+async function sha256(s){return new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))}
+function hex(u){return Array.from(u).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+async function shareKey(code){return crypto.subtle.importKey('raw',await sha256('key:'+code),'AES-GCM',false,['encrypt','decrypt'])}
+async function shareId(code){return hex((await sha256('id:'+code)).subarray(0,10))}
+function newCode(){var c='abcdefghjkmnpqrstuvwxyz23456789',a=new Uint8Array(10);crypto.getRandomValues(a);return Array.from(a).map(function(x){return c[x%31]}).join('')}
+async function sealShare(code,o){var iv=crypto.getRandomValues(new Uint8Array(12));var ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},await shareKey(code),new TextEncoder().encode(JSON.stringify(o))));return {iv:b64u(iv),ct:b64u(ct)}}
+async function openShare(code,d){var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64u(d.iv)},await shareKey(code),unb64u(d.ct));return JSON.parse(new TextDecoder().decode(pt))}
+async function loadFromCode(code){
+  var db=await getDb();
+  if(!db){toast('Sign in to Claude to open this shared portfolio.');return false}
+  try{
+    var snap=await withTimeout(db.doc('portfolios/'+await shareId(code)).get(),10000);
+    if(!snap||!snap.exists){toast('This share was removed, or the link is wrong.');return false}
+    var o=await openShare(code,snap.data());if(!o||!o.a)return false;
+    A=normA(o.a);COPY=normC(o.c,localCopy(A));SAVED_ID=null;viewer=true;TWS=[];TWBASE=null;
+    $('#reveal').classList.add('viewer');openReveal();$('#addr').textContent='shared with you';return true;
+  }catch(e){toast('Could not open this share.');return false}
+}
 function routeHash(){
+  var cc=/^#c-([a-z0-9]{10})$/.exec(location.hash);
+  if(cc)loadFromCode(cc[1]);
   var m=/^#p-([a-z0-9]{6,12})$/.exec(location.hash);
   if(m&&m[1]!==SAVED_ID)loadShared(m[1]);
   var s=/^#s-([zr][A-Za-z0-9_-]+)$/.exec(location.hash);
@@ -1266,11 +1288,22 @@ $('#dRewrite').onclick=async function(){
   toast('New copy ready.');
 };
 $('#dLink').onclick=async function(){
-  var url;
-  try{url=SHARE_BASE+'#s-'+await packShare({v:1,a:pubA(A),c:COPY})}catch(e){toast('Could not make a share link. Take it live still works.');return}
+  var db=await getDb();
+  if(!db){toast('Sign in to Claude to share. Take it live works without signing in.');return}
+  var code=SHARE_CODE||newCode(),url=SHARE_BASE+'#c-'+code;
+  try{
+    var sealed=await sealShare(code,{a:pubA(A),c:COPY});
+    await db.doc('portfolios/'+await shareId(code)).set({v:2,iv:sealed.iv,ct:sealed.ct,t:Date.now()});
+  }catch(e){toast('Could not save the share. Take it live still works.');return}
+  SHARE_CODE=code;$('#dStop').hidden=false;
   var ok=await copyText(url);
   if(!ok){try{prompt('Copy this link:',url)}catch(e){}}
-  toast(ok?'Link copied. It leaves out your email and contact link. Nothing is stored.':'Copy the link from the box.');
+  toast(ok?'Link copied. Only people with it can open it. Your email and contact link are left out.':'Copy the link from the box.');
+};
+$('#dStop').onclick=async function(){
+  if(!SHARE_CODE)return;
+  var db=await getDb();if(!db)return;
+  try{await db.doc('portfolios/'+await shareId(SHARE_CODE)).delete();SHARE_CODE=null;$('#dStop').hidden=true;toast('Stopped sharing. The link no longer opens.')}catch(e){toast('Could not stop sharing. Try again.')}
 };
 $('#dLive').onclick=function(){
   $('#expText').value=standalone(A,COPY,themeFrom(A));$('#exp').hidden=false;
@@ -1281,7 +1314,7 @@ $('#expCopy').onclick=async function(){
 };
 $('#expClose').onclick=function(){$('#exp').hidden=true};
 function startOver(){
-  TWS=[];TWBASE=null;A=blank();COPY=null;SAVED_ID=null;viewer=false;maxReached=0;
+  TWS=[];TWBASE=null;A=blank();COPY=null;SAVED_ID=null;SHARE_CODE=null;$('#dStop').hidden=true;viewer=false;maxReached=0;
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){try{location.hash=''}catch(_){}}
   inName.value='';inRole.value='';pitch.value='';$('#pcount').textContent='0 of 900 characters';
   syncFaders();

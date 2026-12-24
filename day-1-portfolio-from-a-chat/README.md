@@ -20,7 +20,7 @@ The builder is published as a Claude artifact: https://claude.ai/artifact/DHHqHM
 
 ## Data and privacy
 
-The builder stores nothing on any server. "Copy share link" packs the finished portfolio into the link itself (after the `#`), so only people you send the link to can open it. The link leaves out the email, contact link, raw pitch and reference notes, so shared views show no contact buttons. It does include the name, role, look settings and generated site copy, so do not put anything in those fields you would not show the people you share with. "Take it live" exports the full site, with contact details, from the visitor's own browser only.
+Nothing is saved unless the visitor clicks "Copy share link". Then an encrypted copy of the generated site (AES-GCM, key derived from a random 10-character code that lives only in the link) is stored in the `portfolios` collection, so the stored data is unreadable without the link. The copy leaves out email, contact link, raw pitch and reference notes. "Stop sharing" deletes it. Opening a share needs a free Claude sign-in. "Take it live" exports the full site, with contact details, from the visitor's own browser only.
 
 ## Reel
 
