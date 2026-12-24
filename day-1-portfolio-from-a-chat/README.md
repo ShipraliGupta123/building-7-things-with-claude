@@ -20,7 +20,7 @@ The builder is published as a Claude artifact: https://claude.ai/artifact/DHHqHM
 
 ## Data and privacy
 
-Nothing is saved unless the visitor clicks "Copy share link". Then an encrypted copy of the generated site (AES-GCM, key derived from a random 10-character code that lives only in the link) is stored in the `portfolios` collection, so the stored data is unreadable without the link. The copy leaves out email, contact link, raw pitch and reference notes. "Stop sharing" deletes it. Opening a share needs a free Claude sign-in. "Take it live" exports the full site, with contact details, from the visitor's own browser only.
+The finished portfolio is kept in the visitor's own browser (localStorage) so a refresh brings it back; that draft includes the email and contact link and never leaves the browser. Nothing goes to a server unless the visitor clicks "Copy share link". Then an encrypted copy of the generated site (AES-GCM, key derived from a random 10-character code that lives only in the link) is stored in the `portfolios` collection, so the stored data is unreadable without the link. The copy leaves out email, contact link, raw pitch and reference notes. "Stop sharing" deletes it. Opening a share needs a free Claude sign-in. "Take it live" exports the full site, with contact details, from the visitor's own browser only.
 
 ## Reel
 

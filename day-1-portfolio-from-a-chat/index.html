@@ -1193,6 +1193,7 @@ async function build(){
 function openReveal(){
   var th=themeFrom(A);var dmn=$('#dm');if(dmn)dmn.hidden=true;
   $('#pfmount').innerHTML=pfHTML(A,COPY,th);try{pfInit($('#pfmount .pf'))}catch(e){}
+  if(!viewer)saveDraft();
   $('#reveal').classList.add('on');$('#reveal').scrollTop=0;
   $('#addr').textContent=SAVED_ID?'saved as #p-'+SAVED_ID:'preview, not deployed yet';
 }
@@ -1245,6 +1246,15 @@ async function loadFromLink(t){
   }catch(e){return false}
 }
 var SHARE_CODE=null;
+function saveDraft(){try{localStorage.setItem('pfc.draft',JSON.stringify({a:A,c:COPY,sh:SHARE_CODE}))}catch(e){}}
+function readDraft(){try{var d=JSON.parse(localStorage.getItem('pfc.draft')||'null');return d&&d.a?d:null}catch(e){return null}}
+function restoreDraft(d){
+  try{
+    d=d||readDraft();if(!d)return false;
+    A=normA(d.a);COPY=normC(d.c,localCopy(A));SHARE_CODE=d.sh||null;SAVED_ID=null;viewer=false;TWS=[];TWBASE=null;
+    $('#reveal').classList.remove('viewer');$('#dStop').hidden=!SHARE_CODE;openReveal();return true;
+  }catch(e){return false}
+}
 async function sha256(s){return new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))}
 function hex(u){return Array.from(u).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
 async function shareKey(code){return crypto.subtle.importKey('raw',await sha256('key:'+code),'AES-GCM',false,['encrypt','decrypt'])}
@@ -1253,6 +1263,7 @@ function newCode(){var c='abcdefghjkmnpqrstuvwxyz23456789',a=new Uint8Array(10);
 async function sealShare(code,o){var iv=crypto.getRandomValues(new Uint8Array(12));var ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},await shareKey(code),new TextEncoder().encode(JSON.stringify(o))));return {iv:b64u(iv),ct:b64u(ct)}}
 async function openShare(code,d){var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64u(d.iv)},await shareKey(code),unb64u(d.ct));return JSON.parse(new TextDecoder().decode(pt))}
 async function loadFromCode(code){
+  var dr=readDraft();if(dr&&dr.sh===code)return restoreDraft(dr);
   var db=await getDb();
   if(!db){toast('Sign in to Claude to open this shared portfolio.');return false}
   try{
@@ -1295,7 +1306,7 @@ $('#dLink').onclick=async function(){
     var sealed=await sealShare(code,{a:pubA(A),c:COPY});
     await db.doc('portfolios/'+await shareId(code)).set({v:2,iv:sealed.iv,ct:sealed.ct,t:Date.now()});
   }catch(e){toast('Could not save the share. Take it live still works.');return}
-  SHARE_CODE=code;$('#dStop').hidden=false;
+  SHARE_CODE=code;$('#dStop').hidden=false;saveDraft();
   var ok=await copyText(url);
   if(!ok){try{prompt('Copy this link:',url)}catch(e){}}
   toast(ok?'Link copied. Only people with it can open it. Your email and contact link are left out.':'Copy the link from the box.');
@@ -1303,7 +1314,7 @@ $('#dLink').onclick=async function(){
 $('#dStop').onclick=async function(){
   if(!SHARE_CODE)return;
   var db=await getDb();if(!db)return;
-  try{await db.doc('portfolios/'+await shareId(SHARE_CODE)).delete();SHARE_CODE=null;$('#dStop').hidden=true;toast('Stopped sharing. The link no longer opens.')}catch(e){toast('Could not stop sharing. Try again.')}
+  try{await db.doc('portfolios/'+await shareId(SHARE_CODE)).delete();SHARE_CODE=null;$('#dStop').hidden=true;saveDraft();toast('Stopped sharing. The link no longer opens.')}catch(e){toast('Could not stop sharing. Try again.')}
 };
 $('#dLive').onclick=function(){
   $('#expText').value=standalone(A,COPY,themeFrom(A));$('#exp').hidden=false;
@@ -1314,7 +1325,7 @@ $('#expCopy').onclick=async function(){
 };
 $('#expClose').onclick=function(){$('#exp').hidden=true};
 function startOver(){
-  TWS=[];TWBASE=null;A=blank();COPY=null;SAVED_ID=null;SHARE_CODE=null;$('#dStop').hidden=true;viewer=false;maxReached=0;
+  TWS=[];TWBASE=null;A=blank();COPY=null;SAVED_ID=null;SHARE_CODE=null;$('#dStop').hidden=true;try{localStorage.removeItem('pfc.draft')}catch(e){}viewer=false;maxReached=0;
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){try{location.hash=''}catch(_){}}
   inName.value='';inRole.value='';pitch.value='';$('#pcount').textContent='0 of 900 characters';
   syncFaders();
@@ -1353,6 +1364,7 @@ function twNorm(x,cur){
 }
 function twRepaint(){var r=$('#reveal'),st=r.scrollTop;$('#pfmount').innerHTML=pfHTML(A,COPY,themeFrom(A));try{pfInit($('#pfmount .pf'))}catch(e){}r.scrollTop=st}
 async function twSave(){
+  if(!viewer)saveDraft();
   if(viewer||!SAVED_ID)return;
   var db=await getDb();if(db){try{await db.doc('portfolios/'+SAVED_ID).set({v:1,a:pubA(A),c:COPY,t:Date.now()})}catch(e){}}
 }
@@ -1465,6 +1477,7 @@ async function twRun(text){
 /* ---------- boot ---------- */
 syncObjs();syncWx();syncChips();renderSpec();paintRing();show(0);
 clog('waiting for input','ok');
+if(!/^#[cps]-/.test(location.hash))restoreDraft();
 routeHash();
 })();
 </script>
