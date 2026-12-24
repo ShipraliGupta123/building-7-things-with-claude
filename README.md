@@ -1,27 +1,10 @@
-# Portfolio site from a chat
+# Building 7 cool things with Claude
 
-An interactive interview that builds a personal portfolio website. Instead of a form, you complete a sentence, pick objects from a desk, tune faders, choose a kind of weather, speak a 30 second pitch and hang three works on a wall. The builder then generates your portfolio site.
+A reel series where I build one small, useful thing with Claude each day, in public. Each day is its own folder with the code and a README.
 
-Built with Claude as Day 1 of the reel series "Building 7 cool things using Claude".
+| Day | Build | Folder |
+|---|---|---|
+| 1 | Portfolio site from a chat: describe yourself, get a site | [day-1-portfolio-from-a-chat](day-1-portfolio-from-a-chat) |
+| 2 | An AI that argues with you and stamps your fallacies | coming |
 
-## Files
-
-- `index.html`: the builder, a single self-contained page
-- `samples/meera.html`: sample generated portfolio (Meera)
-- `samples/kabir.html`: sample generated portfolio (Kabir)
-
-## Run locally
-
-Open `index.html` in a browser. No build step.
-
-## Live version
-
-The builder is published as a Claude artifact: https://claude.ai/artifact/DHHqHMXHxApPuiTGM1WnaG. Viewers need a free Claude account.
-
-## Data and privacy
-
-The builder stores nothing. Shared portfolio links are switched off, the app writes no data to any database, and nothing a visitor types leaves their browser except the calls that generate the site copy. "Take it live" exports the full site from the visitor's own browser.
-
-## Reel
-
-`reel/` holds the scripts used to cut the launch reel. See `reel/README.md`.
+Follow along: Instagram and YouTube @shiprali.decoded
