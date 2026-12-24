@@ -1263,7 +1263,6 @@ function newCode(){var c='abcdefghjkmnpqrstuvwxyz23456789',a=new Uint8Array(10);
 async function sealShare(code,o){var iv=crypto.getRandomValues(new Uint8Array(12));var ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},await shareKey(code),new TextEncoder().encode(JSON.stringify(o))));return {iv:b64u(iv),ct:b64u(ct)}}
 async function openShare(code,d){var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64u(d.iv)},await shareKey(code),unb64u(d.ct));return JSON.parse(new TextDecoder().decode(pt))}
 async function loadFromCode(code){
-  var dr=readDraft();if(dr&&dr.sh===code)return restoreDraft(dr);
   var db=await getDb();
   if(!db){toast('Sign in to Claude to open this shared portfolio.');return false}
   try{
