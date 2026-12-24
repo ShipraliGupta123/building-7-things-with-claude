@@ -419,14 +419,14 @@ body.intro .pill,body.building .pill{display:none}
 <div id="pfmount"></div>
 <div class="dock">
   <button type="button" id="dTweak">Tweak your site</button>
-  <button type="button" class="own" id="dMore" aria-haspopup="true" aria-expanded="false" aria-label="More options">&#8943;</button>
+  <button type="button" class="own" id="dMore" aria-haspopup="true" aria-expanded="false" aria-label="Share and publish">Share &#9662;</button>
   <button type="button" class="main" id="dOwn">Make your own +</button>
 </div>
 <div id="dm" hidden role="menu">
   <button type="button" id="dEdit" role="menuitem">Edit answers</button>
   <button type="button" id="dRewrite" role="menuitem">Rewrite copy</button>
-  <button type="button" id="dLink" role="menuitem" hidden>Copy link</button>
-  <button type="button" id="dLive" role="menuitem">Take it live</button>
+  <button type="button" id="dLink" role="menuitem">Copy share link</button>
+  <button type="button" id="dLive" role="menuitem">Take it live: get your own site</button>
 </div>
 </section>
 
@@ -1221,9 +1221,34 @@ async function loadShared(id){
     $('#reveal').classList.add('viewer');openReveal();$('#addr').textContent='shared portfolio #p-'+id;return true;
   }catch(e){return false}
 }
+var SHARE_BASE='https://claude.ai/artifact/DHHqHMXHxApPuiTGM1WnaG';
+function b64u(u){var s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function packShare(o){
+  var u=new TextEncoder().encode(JSON.stringify(o));
+  if(window.CompressionStream){var cs=new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u(new Uint8Array(await new Response(cs).arrayBuffer()))}
+  return 'r'+b64u(u);
+}
+async function unpackShare(t){
+  if(!t||t.length>14000)return null;
+  var u=unb64u(t.slice(1));
+  if(t[0]==='z'){if(!window.DecompressionStream)return null;var ds=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));u=new Uint8Array(await new Response(ds).arrayBuffer())}
+  if(u.length>90000)return null;
+  return JSON.parse(new TextDecoder().decode(u));
+}
+async function loadFromLink(t){
+  try{
+    var d=await unpackShare(t);if(!d||!d.a)return false;
+    A=normA(d.a);COPY=normC(d.c,localCopy(A));SAVED_ID=null;viewer=true;TWS=[];TWBASE=null;
+    $('#reveal').classList.add('viewer');openReveal();$('#addr').textContent='shared with you';return true;
+  }catch(e){return false}
+}
 function routeHash(){
   var m=/^#p-([a-z0-9]{6,12})$/.exec(location.hash);
   if(m&&m[1]!==SAVED_ID)loadShared(m[1]);
+  var s=/^#s-([zr][A-Za-z0-9_-]+)$/.exec(location.hash);
+  if(s)loadFromLink(s[1]);
+  try{var q=new URLSearchParams(location.search).get('s');if(q&&/^[zr][A-Za-z0-9_-]+$/.test(q))loadFromLink(q)}catch(e){}
 }
 window.addEventListener('hashchange',routeHash);
 
@@ -1241,9 +1266,11 @@ $('#dRewrite').onclick=async function(){
   toast('New copy ready.');
 };
 $('#dLink').onclick=async function(){
-  if(!SAVED_ID){await saveShared();if(!SAVED_ID)return}
-  var base=location.href.split('#')[0],ok=await copyText(base+'#p-'+SAVED_ID);
-  toast(ok?'Link copied.':'Share this page’s link ending in #p-'+SAVED_ID);
+  var url;
+  try{url=SHARE_BASE+'#s-'+await packShare({v:1,a:pubA(A),c:COPY})}catch(e){toast('Could not make a share link. Take it live still works.');return}
+  var ok=await copyText(url);
+  if(!ok){try{prompt('Copy this link:',url)}catch(e){}}
+  toast(ok?'Link copied. It leaves out your email and contact link. Nothing is stored.':'Copy the link from the box.');
 };
 $('#dLive').onclick=function(){
   $('#expText').value=standalone(A,COPY,themeFrom(A));$('#exp').hidden=false;
